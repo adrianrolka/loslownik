@@ -10,7 +10,7 @@
     b: 3, g: 3, h: 3, j: 3, 'ł': 3, u: 3, 'ą': 5, 'ę': 5, f: 5, 'ó': 5, 'ś': 5, 'ż': 5, 'ć': 6, 'ń': 7, 'ź': 9 };
 
   /* Słowa, które nigdy nie są losowane */
-  var BLOCK = /^(pedał|ciota|cwel|czarnuch|murzyn|żydek|pedzio|kurw|chuj|pierdol|jeb|pizd|cip(a|ka|sk)|dziwk|szmat[ae]$|ruchać|spierdal|wypierdal|zajeb|dupek$)/;
+  var BLOCK = /^(pedał|ciota|cwel|czarnuch|murzyn|żydek|pedzio|cip(a|ka|sk)|dziwk|szmat[ae]$|ruchać|dupek$)|kurw|chuj|chój|pierdol|jeb|pizd/;
 
   function isV(c) { return VOW.indexOf(c) >= 0; }
   function rev(w) { return w.split('').reverse().join(''); }
@@ -103,7 +103,9 @@
   var QUAL = [
     ['pot', ['pot'], 'Potoczne', 'Używane w mowie potocznej', '🗨️'], ['daw', ['daw'], 'Dawne', 'Znaczenie dawne', '📜'],
     ['przest', ['przest'], 'Przestarzałe', 'Wychodzi z użycia', '🕰️'], ['ksiazk', ['książk'], 'Książkowe', 'Używane głównie w tekstach pisanych', '📚'],
-    ['zart', ['żart'], 'Żartobliwe', 'Używane żartobliwie', '😄'], ['slang', ['slang', 'środ', 'uczn', 'więz'], 'Slang', 'Slang lub język środowiskowy', '🛹'],
+    ['zart', ['żart'], 'Żartobliwe', 'Używane żartobliwie', '😄'], ['slang', ['slang', 'środ'], 'Slang', 'Slang lub żargon jakiegoś środowiska', '🗯️'],
+    ['mlodz', ['młodz', 'uczn'], 'Slang młodzieżowy', 'Z języka młodzieży i uczniów', '🛹'], ['wiez', ['więz'], 'Grypsera', 'Z gwary więziennej', '⛓️'],
+    ['neol', ['neol'], 'Neologizm', 'Nowe słowo, niedawno w polszczyźnie', '🆕'], ['archaizm', ['daw', 'przest', 'stpol', 'śrpol'], 'Archaizm', 'Słowo lub znaczenie dawne, przestarzałe albo staropolskie', '🪶'],
     ['gwara', ['gw', 'reg', 'gwara'], 'Gwarowe', 'Z gwary lub regionalizm', '🏡'], ['przen', ['przen'], 'Przenośnia', 'Ma znaczenie przenośne', '🎈'],
     ['rzad', ['rzad'], 'Rzadkie', 'Rzadko używane', '🦄'], ['stpol', ['stpol', 'śrpol'], 'Staropolskie', 'Z języka staropolskiego', '🏰'],
     ['pieszcz', ['pieszcz'], 'Pieszczotliwe', 'Używane pieszczotliwie', '🥰'], ['iron', ['iron'], 'Ironiczne', 'Używane ironicznie', '🙃'],
