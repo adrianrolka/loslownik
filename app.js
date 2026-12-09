@@ -480,7 +480,7 @@
     h += '</div><h2>Punkty za litery</h2><div class="card legend">';
     var byVal = {}; Object.keys(B.VAL).forEach(function (c) { (byVal[B.VAL[c]] = byVal[B.VAL[c]] || []).push(c.toUpperCase()); });
     h += Object.keys(byVal).map(Number).sort(function (a, b) { return a - b; }).map(function (v) { return '<div><b>' + v + ' pkt</b><span class="mute">' + byVal[v].join(' ') + '</span></div>'; }).join('');
-    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Słowa obraźliwe i wulgarne nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu. Gdy zagłosujesz na słowo, serwer gry zapisuje tylko słowo, głos i losowy identyfikator tego urządzenia, żeby każdy mógł zagłosować raz.</p>';
+    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Wulgaryzmy są w grze, ale obelgi wobec narodowości, ras, religii czy orientacji nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu. Gdy zagłosujesz na słowo, serwer gry zapisuje tylko słowo, głos i losowy identyfikator tego urządzenia, żeby każdy mógł zagłosować raz.</p>';
     return h;
   }
 

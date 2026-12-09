@@ -50,8 +50,9 @@ np. `npx serve .` albo `python -m http.server`, i otwórz podany adres.
 ## Dane i licencja
 Słowa i definicje pochodzą z [Wikisłownika](https://pl.wiktionary.org/) i są udostępniane na licencji
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pl). Pliki `d/*.json` i `stats.json` to skrócona
-i przetworzona wersja tych danych, na tej samej licencji. Znaczenia oznaczone jako wulgarne lub obraźliwe są pomijane,
-a słowa, którym nic nie zostaje, nie są losowane.
+i przetworzona wersja tych danych, na tej samej licencji. Wulgaryzmy są w grze (odznaka *Wulgaryzm*). Pomijane są
+tylko znaczenia obraźliwe wobec grup ludzi (narodowości, rasy, religii, orientacji, niepełnosprawności), a słowa, którym
+nic nie zostaje, nie są losowane.
 
 Historia i kolekcja zapisują się tylko w przeglądarce (localStorage) na danym urządzeniu. Przy głosowaniu serwer dostaje
 tylko słowo, głos i losowy identyfikator urządzenia.

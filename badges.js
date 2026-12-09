@@ -9,8 +9,9 @@
   var VAL = { a: 1, e: 1, i: 1, n: 1, o: 1, r: 1, s: 1, w: 1, z: 1, c: 2, d: 2, k: 2, l: 2, m: 2, p: 2, t: 2, y: 2,
     b: 3, g: 3, h: 3, j: 3, 'ł': 3, u: 3, 'ą': 5, 'ę': 5, f: 5, 'ó': 5, 'ś': 5, 'ż': 5, 'ć': 6, 'ń': 7, 'ź': 9 };
 
-  /* Słowa, które nigdy nie są losowane */
-  var BLOCK = /^(pedał|ciota|cwel|czarnuch|murzyn|żydek|pedzio|cip(a|ka|sk)|dziwk|szmat[ae]$|ruchać|dupek$)|kurw|chuj|chój|pierdol|jeb|pizd/;
+  /* Słowa, które nigdy nie są losowane: obelgi rasowe, których Wikisłownik nie oznacza jako obraźliwe.
+     Wulgaryzmy są w grze; obraźliwe znaczenia o grupach ludzi wycina tools/build.js. */
+  var BLOCK = /^(murzyn|czarnuch|negr|żydek|żydziak|ciapat)/;
 
   function isV(c) { return VOW.indexOf(c) >= 0; }
   function rev(w) { return w.split('').reverse().join(''); }
@@ -105,6 +106,7 @@
     ['przest', ['przest'], 'Przestarzałe', 'Wychodzi z użycia', '🕰️'], ['ksiazk', ['książk'], 'Książkowe', 'Używane głównie w tekstach pisanych', '📚'],
     ['zart', ['żart'], 'Żartobliwe', 'Używane żartobliwie', '😄'], ['slang', ['slang', 'środ'], 'Slang', 'Slang lub żargon jakiegoś środowiska', '🗯️'],
     ['mlodz', ['młodz', 'uczn'], 'Slang młodzieżowy', 'Z języka młodzieży i uczniów', '🛹'], ['wiez', ['więz'], 'Grypsera', 'Z gwary więziennej', '⛓️'],
+    ['wulg', ['wulg'], 'Wulgaryzm', 'Słowo lub znaczenie wulgarne, nie przy babci', '🤬'], ['obelga', ['obraź', 'obraźl'], 'Obelga', 'Używane, żeby kogoś obrazić', '💢'],
     ['neol', ['neol'], 'Neologizm', 'Nowe słowo, niedawno w polszczyźnie', '🆕'], ['archaizm', ['daw', 'przest', 'stpol', 'śrpol'], 'Archaizm', 'Słowo lub znaczenie dawne, przestarzałe albo staropolskie', '🪶'],
     ['gwara', ['gw', 'reg', 'gwara'], 'Gwarowe', 'Z gwary lub regionalizm', '🏡'], ['przen', ['przen'], 'Przenośnia', 'Ma znaczenie przenośne', '🎈'],
     ['rzad', ['rzad'], 'Rzadkie', 'Rzadko używane', '🦄'], ['stpol', ['stpol', 'śrpol'], 'Staropolskie', 'Z języka staropolskiego', '🏰'],

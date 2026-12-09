@@ -8,7 +8,11 @@ const B = require('../badges.js');
 const CHUNK = 250;   // words per data file
 const MAX_DEFS = 4;  // meanings kept per word
 const MAX_LEN = 220; // characters per meaning
-const OFFENSIVE = ['wulg.', 'obraź.', 'obraźl.'];
+/* Vulgar words are in the game. Slurs against groups of people are not: a meaning marked as offensive or
+   derogatory whose definition is about a nation, race, religion, sexual orientation or disability is dropped. */
+const HOSTILE = /^(obraź|obraźl|pogard|pejor|wulg|grub|lekcew|posp|slang|iron|żart)./;
+const GROUP = /murzyn|czarnosk|rasy|rasow|mieszaniec|żyd|rom(a|ów|owie|ka)?|cygan|homoseksual|gej|lesbij|transpłc|ukrai|rosjan|rosyj|wielkorus|moskal|niemiec|niemc|niemieck|chińcz|azjat|arab|muzułm|islam|indii|pakistan|wietnam|ormian|białorus|litwin|czech|turek|turc|katolik|niepełnospr|upośledz/i;
+const slur = (d) => d[0].some((q) => HOSTILE.test(q)) && GROUP.test(d[1]);
 
 const src = process.argv[2];
 if (!src) { console.error('Usage: node tools/build.js <entries.jsonl>'); process.exit(1); }
@@ -21,11 +25,11 @@ const keys = new Map();
 for (const w of dict) { const k = B.sortKey(w); keys.set(k, (keys.get(k) || 0) + 1); }
 const ctx = { has: (w) => dict.has(w), anagrams: (w) => keys.get(B.sortKey(w)) || 0 };
 
-/* Offensive meanings are dropped; a word with nothing left is never rolled */
+/* Slur meanings are dropped; a word with nothing left is never rolled */
 const words = [];
 for (const e of all) {
   if (B.BLOCK.test(e.w)) continue;
-  e.m = e.m.map((g) => ({ p: g.p, d: g.d.filter((d) => !d[0].some((q) => OFFENSIVE.indexOf(q) >= 0)) })).filter((g) => g.d.length);
+  e.m = e.m.map((g) => ({ p: g.p, d: g.d.filter((d) => !slur(d)) })).filter((g) => g.d.length);
   if (e.m.length) words.push(e);
 }
 /* Popular words are drawn less often. Words are grouped by popularity level (rarest draws last), so the game
