@@ -293,7 +293,7 @@
     return '--s:' + s + 'px;--g:' + gap + 'px;max-width:' + (per * s + (per - 1) * gap) + 'px;margin-left:auto;margin-right:auto';
   }
   function tileLayout(box, n) { box.setAttribute('style', tileStyle(n)); }
-  function tileInner(c) { return esc(c) + '<small>' + (B.VAL[c] || 0) + '</small>'; }
+  function tileInner(c) { return esc(c); }
   function tilesHTML(w, spinning) {
     if (spinning) return '<div class="tiles" id="tiles" style="' + tileStyle(1) + '"><div class="tile spin in">?</div></div>';
     var h = '<div class="tiles" id="tiles" style="' + tileStyle(w.length) + '">';
