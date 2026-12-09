@@ -18,6 +18,7 @@ liczone są według szansy wylosowania, więc za popularne słowo dostaje się w
 - `stats.json`: rzadkość odznak i rozkład wyników (generowane)
 - `d/*.json`: słowa z definicjami i odznakami, po 250 w pliku (generowane); gra pobiera tylko plik z wylosowanym słowem
 - `tools/`: skrypty budujące dane z Wikisłownika
+- `functions/`: serwerowa część głosowania (Cloudflare Pages Functions + D1)
 - `sw.js`, `manifest.webmanifest`, `icons/`: instalacja na telefonie i gra offline
 
 ## Budowanie danych
@@ -29,6 +30,19 @@ Dane powstają ze zrzutu Wikisłownika. Zrzut i pliki pośrednie trzymaj poza re
 
 Po zmianie odznak wystarczy krok 4. Potem podbij `VERSION` w `sw.js`.
 
+## Głosowanie i ranking słów
+Pod słowem dnia można dać 👍 lub 👎, a zakładka *Ranking* pokazuje ulubione i najmniej lubiane słowa. To jedyna część gry,
+która potrzebuje serwera: funkcje w `functions/api/` (Cloudflare Pages Functions) i baza Cloudflare D1. Jedno urządzenie
+ma jeden głos na słowo (losowy identyfikator w localStorage), a serwer przyjmuje tylko słowa, które naprawdę są w danych gry.
+Tabele tworzą się same przy pierwszym głosie. Bez bazy gra działa normalnie, tylko bez głosowania.
+
+Konfiguracja na Cloudflare (jednorazowo):
+1. *Storage & Databases → D1 → Create*: baza o nazwie np. `loslownik`.
+2. W projekcie Pages: *Settings → Bindings → Add → D1 database*, nazwa zmiennej `DB`, wybierz tę bazę.
+3. Wdróż projekt ponownie (np. *Deployments → Retry deployment* albo nowy push).
+
+Lokalnie z głosowaniem: `npx wrangler pages dev . --d1 DB=loslownik-local`.
+
 ## Uruchomienie lokalne
 Gra wczytuje dane przez `fetch`, więc otwarcie `index.html` z dysku nie zadziała. Uruchom dowolny serwer statyczny,
 np. `npx serve .` albo `python -m http.server`, i otwórz podany adres.
@@ -39,4 +53,5 @@ Słowa i definicje pochodzą z [Wikisłownika](https://pl.wiktionary.org/) i są
 i przetworzona wersja tych danych, na tej samej licencji. Znaczenia oznaczone jako wulgarne lub obraźliwe są pomijane,
 a słowa, którym nic nie zostaje, nie są losowane.
 
-Historia i kolekcja zapisują się tylko w przeglądarce (localStorage) na danym urządzeniu. Nic nie jest nigdzie wysyłane.
+Historia i kolekcja zapisują się tylko w przeglądarce (localStorage) na danym urządzeniu. Przy głosowaniu serwer dostaje
+tylko słowo, głos i losowy identyfikator urządzenia.
