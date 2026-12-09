@@ -18,7 +18,14 @@
 
   /* ---------- Zapis ---------- */
   function load() {
-    try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.hist)) return o; } catch (e) {}
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY));
+      if (o && Array.isArray(o.hist)) {
+        // Odznaki usunięte z gry znikają też z historii
+        o.hist.forEach(function (h) { h.b = h.b.filter(function (id) { return BY_ID[id]; }); if (h.nw) h.nw = h.nw.filter(function (id) { return BY_ID[id]; }); });
+        return o;
+      }
+    } catch (e) {}
     return { v: 1, hist: [] };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }

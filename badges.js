@@ -182,32 +182,18 @@
     { id: 'v_gold', name: 'Złota litera Ź', desc: 'Zawiera „ź”, najcenniejszą płytkę (9 pkt)', icon: '🥇', test: function (w) { return w.indexOf('ź') >= 0; } },
     { id: 'v_n', name: 'Srebrne Ń', desc: 'Zawiera „ń” (7 pkt)', icon: '🥈', test: function (w) { return w.indexOf('ń') >= 0; } },
     { id: 'v_c', name: 'Brązowe Ć', desc: 'Zawiera „ć” (6 pkt)', icon: '🥉', test: function (w) { return w.indexOf('ć') >= 0; } },
-    { id: 'rack', name: 'Pełny stojak', desc: 'Dokładnie 7 liter: wszystkie płytki ze stojaka', icon: '🧺', test: function (w) { return w.length === 7; } },
     { id: 'ones', name: 'Same jedynki', desc: '5+ liter i każda warta 1 punkt (a, e, i, n, o, r, s, w, z)', icon: '1️⃣', test: function (w) { return w.length >= 5 && /^[aeinorswz]+$/.test(w); } },
     { id: 'v_25', name: 'Cenne słowo', desc: 'Litery warte 25 do 34 punktów', icon: '💰', test: function (w) { var v = value(w); return v >= 25 && v < 35; } },
     { id: 'v_35', name: 'Skarbiec', desc: 'Litery warte 35 do 49 punktów', icon: '🏦', test: function (w) { var v = value(w); return v >= 35 && v < 50; } },
     { id: 'v_50', name: 'Złoty strzał', desc: 'Litery warte 50 punktów lub więcej', icon: '👑', test: function (w) { return value(w) >= 50; } }
   ]);
 
-  /* ---------- Rodziny: sylaby, długość, pierwsza i ostatnia litera, przedrostki i przyrostki ---------- */
+  /* ---------- Rodziny: sylaby, przedrostki i przyrostki ---------- */
   var SYL = ['', 'Jedna sylaba', 'Dwie sylaby', 'Trzy sylaby', 'Cztery sylaby', 'Pięć sylab', 'Sześć sylab', 'Siedem sylab', 'Osiem sylab', 'Dziewięć+ sylab'];
   for (var s = 1; s <= 9; s++) (function (s) {
     BADGES.push({ id: 'syl_' + s, group: 'syllables', name: SYL[s], desc: s === 9 ? '9 sylab lub więcej' : 'Dokładnie ' + s + ' ' + (s === 1 ? 'sylaba' : s < 5 ? 'sylaby' : 'sylab'), tile: s === 9 ? '9+' : String(s),
       test: function (w) { var n = syllables(w); return s === 9 ? n >= 9 : n === s; } });
   })(s);
-  for (var n = 1; n <= 20; n++) (function (n) {
-    BADGES.push({ id: 'len_' + n, group: 'length', name: n + ' ' + (n === 1 ? 'litera' : (n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20)) ? 'litery' : 'liter'), desc: 'Dokładnie ' + n + ' ' + (n === 1 ? 'litera' : (n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20)) ? 'litery' : 'liter'),
-      tile: String(n), test: function (w) { return w.length === n; } });
-  })(n);
-  BADGES.push({ id: 'len_21', group: 'length', name: 'Tasiemiec', desc: '21 liter lub więcej', tile: '21+', test: function (w) { return w.length >= 21; } });
-  ALPHA.split('').forEach(function (c) {
-    var C = c.toUpperCase();
-    BADGES.push({ id: 'first_' + c, group: 'first', name: 'Na literę ' + C, desc: 'Zaczyna się na ' + C, tile: C + '…', test: function (w) { return w[0] === c; } });
-  });
-  ALPHA.split('').forEach(function (c) {
-    var C = c.toUpperCase();
-    BADGES.push({ id: 'last_' + c, group: 'last', name: 'Kończy się na ' + C, desc: 'Ostatnia litera to ' + C, tile: '…' + C, test: function (w) { return w[w.length - 1] === c; } });
-  });
   ['nie', 'prze', 'przy', 'wy', 'za', 'roz', 'od', 'po', 'na', 'do', 'pod', 'nad', 'przed', 'współ', 'bez', 'anty', 'super', 'mikro', 'samo', 'arcy'].forEach(function (p) {
     BADGES.push({ id: 'pre_' + p, group: 'parts', name: p.charAt(0).toUpperCase() + p.slice(1) + '-', desc: 'Zaczyna się od „' + p + '-”', tile: p + '-',
       test: function (w) { return w.length >= p.length + 3 && w.slice(0, p.length) === p; } });
@@ -225,10 +211,7 @@
     { id: 'spelling', name: 'Pisownia i brzmienie' },
     { id: 'tiles', name: 'Punkty literowe' },
     { id: 'syllables', name: 'Sylaby' },
-    { id: 'parts', name: 'Przedrostki i przyrostki' },
-    { id: 'length', name: 'Długość' },
-    { id: 'first', name: 'Pierwsza litera' },
-    { id: 'last', name: 'Ostatnia litera' }
+    { id: 'parts', name: 'Przedrostki i przyrostki' }
   ];
 
   /* Rzadkość odznaki: jaka część słów ją ma */
