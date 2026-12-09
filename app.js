@@ -1,7 +1,9 @@
 /* Losłownik: jedno losowe polskie słowo dziennie, jego znaczenie i odznaki za jego cechy. */
 (function () {
   'use strict';
-  var KEY = 'loslownik';
+  // Ukryty tryb bez limitu (adres z ?bezlimitu): losowanie w kółko, z osobnym zapisem, żeby nie ruszać prawdziwej gry.
+  var DEMO = /[?&]bezlimitu(=|&|$)/.test(location.search);
+  var KEY = DEMO ? 'loslownik-bezlimitu' : 'loslownik';
   var START = '2026-12-09'; // dzień #1
   // Udostępniony wynik zawsze prowadzi do głównej strony, także gdy gra działa gdzie indziej (np. na itch.io).
   var GAME_URL = 'https://loslownik.pages.dev/';
@@ -51,7 +53,7 @@
   }
   function prevDay(s) { var a = s.split('-'); return dayStr(new Date(+a[0], a[1] - 1, a[2] - 1)); }
   function fmtDate(s) { var a = s.split('-'); return new Date(+a[0], a[1] - 1, +a[2]).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' }); }
-  function todayEntry() { var t = today(); return S.hist.find(function (h) { return h.d === t; }); }
+  function todayEntry() { if (DEMO) return V.cur; var t = today(); return S.hist.find(function (h) { return h.d === t; }); }
   function streak() {
     var have = {}; S.hist.forEach(function (h) { have[h.d] = 1; });
     var d = today(); if (!have[d]) d = prevDay(d);
@@ -105,7 +107,7 @@
 
   /* ---------- Losowanie ---------- */
   function roll() {
-    if (todayEntry() || V.anim || V.busy) return;
+    if ((!DEMO && todayEntry()) || V.anim || V.busy) return;
     FX.sound.unlock();
     V.busy = true;
     var i = pickIndex(), file = Math.floor(i / stats.chunk);
@@ -113,7 +115,7 @@
       V.busy = false;
       var x = part[i % stats.chunk];
       if (location.hostname === '127.0.0.1' && window.__forceWord) x = window.__forceWord; // tylko do testów lokalnych
-      if (todayEntry()) return;
+      if (!DEMO && todayEntry()) return;
       var ids = x.b.filter(function (id) { return stats.counts[id] > 0; }).sort(byPtsDesc);
       var lv = B.value(x.w);
       var score = ids.reduce(function (s, id) { return s + pts(id); }, 0) + lv;
@@ -122,6 +124,7 @@
       if (x.fr) info.fr = x.fr; if (x.hom) info.hom = x.hom; if (x.ety) info.ety = x.ety; if (x.tr) info.tr = x.tr;
       var e = { d: today(), i: i, w: x.w, b: ids, s: score, lv: lv, p: beat(score), nw: ids.filter(function (id) { return !had[id]; }), x: info };
       S.hist.push(e); save();
+      if (DEMO) V.cur = e;
       play(e);
     }).catch(function () {
       V.busy = false;
@@ -386,10 +389,10 @@
   var GRADE_HEX = ['#9aa0b5', '#4ea8ff', '#b76bff', '#ffcf4a', '#ff6bd5', '#ff7a3d', '#ffffff'];
   function gradeColor(g) { return GRADE_HEX[g]; }
   /* W trakcie losowania nagłówek nie może zdradzić dzisiejszego wyniku */
-  function shownHist() { var t = today(); return V.anim ? S.hist.filter(function (x) { return x.d !== t; }) : S.hist; }
+  function shownHist() { var t = today(); return V.anim ? S.hist.filter(function (x) { return DEMO ? x !== V.cur : x.d !== t; }) : S.hist; }
   function collected() { var got = {}; shownHist().forEach(function (x) { x.b.forEach(function (id) { got[id] = 1; }); }); return Object.keys(got).length; }
   function header() {
-    return '<div class="head"><h1 class="logo">Los<span>łownik</span></h1><div class="chips">' +
+    return '<div class="head"><h1 class="logo">Los<span>łownik</span></h1><div class="chips">' + (DEMO ? '<span class="chip" title="Tryb bez limitu: osobny zapis, prawdziwa gra bez zmian">∞</span>' : '') +
       '<span class="chip" title="Dni z rzędu">🔥 ' + (V.anim ? Math.max(0, streak() - 1) : streak()) + '</span><span class="chip" title="Zebrane odznaki">💎 ' + collected() + '</span>' +
       '<button class="ib" data-a="mute" aria-label="' + (S.mute ? 'Włącz dźwięk' : 'Wycisz') + '">' + (S.mute ? '🔇' : '🔊') + '</button></div></div>';
   }
@@ -408,7 +411,7 @@
     if (!e) {
       h += '<div class="banner"><div class="sparkles"></div><div class="bn-top"><span class="pill">✦ Słowo dnia</span><span class="day">Dzień #' + dayNo(today()) + '</span></div>';
       h += '<div class="bn-q">?</div><div class="bn-title">Wylosuj polskie słowo.<br>Poznaj jego tajemnice.</div>' + ratesHTML();
-      h += '<button class="roll" data-a="roll"><span>✦ Losuj ×1</span></button><div class="free">1 darmowe losowanie dziennie · nowe o północy</div></div>';
+      h += '<button class="roll" data-a="roll"><span>✦ Losuj ×1</span></button><div class="free">' + (DEMO ? '∞ tryb bez limitu · osobny zapis, prawdziwa gra bez zmian' : '1 darmowe losowanie dziennie · nowe o północy') + '</div></div>';
       return h + statsHTML();
     }
     var a = !!V.anim, wt = B.wordTier(e.p);
@@ -424,7 +427,8 @@
     h += '<div id="blist">' + (a ? '' : e.b.map(function (id) { return badgeHTML(id, '', e.nw && e.nw.indexOf(id) >= 0); }).join('')) + '</div>';
     var L = a ? ' later' : '';
     h += '<div class="row' + L + '"><button class="btn" data-a="share">📋 Kopiuj wynik</button></div>';
-    h += '<button class="roll used' + L + '" disabled><span>Następne losowanie za <b id="cd">' + countdown() + '</b></span></button>';
+    h += DEMO ? '<button class="roll' + L + '" data-a="roll"><span>✦ Losuj jeszcze raz</span></button>'
+      : '<button class="roll used' + L + '" disabled><span>Następne losowanie za <b id="cd">' + countdown() + '</b></span></button>';
     return h + '<div class="' + L + '">' + statsHTML() + '</div>';
   }
 
