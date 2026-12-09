@@ -1,0 +1,94 @@
+// Step 3: compute every word's badges, how rare each badge is, and write the data the game loads.
+// Usage: node tools/build.js <entries.jsonl from parse.js>
+// Writes stats.json (badge counts, score histogram) and d/<n>.json (the words, CHUNK per file, with definitions and badges).
+const fs = require('fs');
+const path = require('path');
+const B = require('../badges.js');
+
+const CHUNK = 250;   // words per data file
+const MAX_DEFS = 4;  // meanings kept per word
+const MAX_LEN = 220; // characters per meaning
+const OFFENSIVE = ['wulg.', 'obraź.', 'obraźl.'];
+
+const src = process.argv[2];
+if (!src) { console.error('Usage: node tools/build.js <entries.jsonl>'); process.exit(1); }
+const root = path.join(__dirname, '..');
+const all = fs.readFileSync(src, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+
+/* The dictionary for anagrams, mirrors and hidden words: every word, offensive ones included */
+const dict = new Set(all.map((e) => e.w));
+const keys = new Map();
+for (const w of dict) { const k = B.sortKey(w); keys.set(k, (keys.get(k) || 0) + 1); }
+const ctx = { has: (w) => dict.has(w), anagrams: (w) => keys.get(B.sortKey(w)) || 0 };
+
+/* Offensive meanings are dropped; a word with nothing left is never rolled */
+const words = [];
+for (const e of all) {
+  if (B.BLOCK.test(e.w)) continue;
+  e.m = e.m.map((g) => ({ p: g.p, d: g.d.filter((d) => !d[0].some((q) => OFFENSIVE.indexOf(q) >= 0)) })).filter((g) => g.d.length);
+  if (e.m.length) words.push(e);
+}
+words.sort((a, b) => a.w.localeCompare(b.w, 'pl'));
+const N = words.length;
+
+const counts = {};
+for (const b of B.BADGES) counts[b.id] = 0;
+const found = words.map((e) => {
+  const ids = B.analyze(e.w, e, ctx);
+  for (const id of ids) counts[id]++;
+  return ids;
+});
+const pts = (id) => B.points(Math.max(1, counts[id]) / N);
+
+/* Score = badge points + letter values */
+const hist = {};
+found.forEach((ids, i) => {
+  const s = ids.reduce((a, id) => a + pts(id), 0) + B.value(words[i].w);
+  hist[s] = (hist[s] || 0) + 1;
+});
+
+/* Data files */
+const dir = path.join(root, 'd');
+fs.rmSync(dir, { recursive: true, force: true });
+fs.mkdirSync(dir);
+const cut = (s) => (s.length > MAX_LEN ? s.slice(0, MAX_LEN - 1).replace(/\s+\S*$/, '') + '…' : s);
+function compact(e, ids) {
+  let left = MAX_DEFS;
+  const m = [];
+  for (const g of e.m) {
+    if (!left) break;
+    const d = g.d.slice(0, left).map((x) => [x[0], cut(x[1])]);
+    left -= d.length;
+    m.push({ p: g.p, d });
+  }
+  const o = { w: e.w, m, b: ids };
+  if (e.fr) o.fr = e.fr.slice().sort((a, b) => a.length - b.length).slice(0, 3);
+  if (e.hom) o.hom = e.hom.slice(0, 3);
+  if (e.ety) o.ety = e.ety;
+  return o;
+}
+let bytes = 0;
+for (let c = 0; c * CHUNK < N; c++) {
+  const part = [];
+  for (let i = c * CHUNK; i < Math.min(N, (c + 1) * CHUNK); i++) part.push(compact(words[i], found[i]));
+  const json = JSON.stringify(part);
+  bytes += Buffer.byteLength(json);
+  fs.writeFileSync(path.join(dir, c + '.json'), json);
+}
+
+fs.writeFileSync(path.join(root, 'stats.json'), JSON.stringify({ words: N, chunk: CHUNK, counts, hist }));
+
+console.log(`Words: ${all.length}, rollable: ${N}, data files: ${Math.ceil(N / CHUNK)} (${(bytes / 1e6).toFixed(1)} MB)`);
+for (const b of B.BADGES) {
+  const p = counts[b.id] / N;
+  const ex = words.filter((e, i) => found[i].includes(b.id)).slice(0, 4).map((e) => e.w).join(', ');
+  console.log(`${b.id.padEnd(16)} ${String(counts[b.id]).padStart(6)} ${(p * 100).toFixed(3).padStart(7)}% ${String(counts[b.id] ? pts(b.id) : '-').padStart(4)} pts ${(counts[b.id] ? B.badgeTier(p).name : 'BRAK').padEnd(12)} | ${ex}`);
+}
+const zero = found.filter((f) => !f.length).length;
+console.log(`Words with no badge: ${zero}`);
+let c = 0;
+const cdf = Object.keys(hist).map(Number).sort((a, b) => a - b).map((k) => { const r = [k, c / N]; c += hist[k]; return r; });
+for (const t of B.WORD_TIERS.slice().reverse()) {
+  const f = cdf.find((x) => x[1] >= t.min);
+  if (f) console.log(`${t.name.padEnd(12)} from ${f[0]} pts (beats ${(f[1] * 100).toFixed(1)}%)`);
+}
