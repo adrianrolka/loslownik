@@ -48,6 +48,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   font-weight:900;font-size:calc(var(--s) * .62);display:flex;align-items:center;justify-content:center;text-transform:uppercase;
   box-shadow:0 calc(var(--s) * .09) 0 #b8901f;position:relative}
 .tiles .tile{transition:width .25s,height .25s,font-size .25s}
+.tile small{display:none}
 
 /* Definition */
 .def{padding:16px 18px}
@@ -249,8 +250,9 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#3a2470 0%,transparent 
 <main id="app"><div class="load">Wczytuję słownik…</div></main>
 <nav id="nav"></nav>
 <canvas id="fx"></canvas>
-<script src="badges.js"></script>
-<script src="fx.js"></script>
-<script src="app.js"></script>
+<!-- ?v= must change together with VERSION in sw.js, so browsers never mix a new page with old scripts -->
+<script src="badges.js?v=9"></script>
+<script src="fx.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

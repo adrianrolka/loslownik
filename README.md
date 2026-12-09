@@ -28,7 +28,7 @@ Dane powstają ze zrzutu Wikisłownika. Zrzut i pliki pośrednie trzymaj poza re
 3. `node tools/parse.js pl.jsonl entries.jsonl`: zamienia wikitekst na definicje, części mowy, etymologię, frazeologię.
 4. `node tools/build.js entries.jsonl`: liczy odznaki, zapisuje `stats.json` i `d/`, wypisuje statystyki każdej odznaki.
 
-Po zmianie odznak wystarczy krok 4. Potem podbij `VERSION` w `sw.js`.
+Po zmianie odznak wystarczy krok 4. Potem podbij `VERSION` w `sw.js` i numer `?v=` przy skryptach w `index.html`.
 
 ## Głosowanie i ranking słów
 Pod słowem dnia można dać 👍 lub 👎, a zakładka *Ranking* pokazuje ulubione i najmniej lubiane słowa. To jedyna część gry,
