@@ -39,7 +39,8 @@ Tabele tworzą się same przy pierwszym głosie. Bez bazy gra działa normalnie,
 Konfiguracja na Cloudflare (jednorazowo):
 1. *Storage & Databases → D1 → Create*: baza o nazwie np. `loslownik`.
 2. W projekcie Pages: *Settings → Bindings → Add → D1 database*, nazwa zmiennej `DB`, wybierz tę bazę.
-3. Wdróż projekt ponownie (np. *Deployments → Retry deployment* albo nowy push).
+3. W `app.js` ustaw `VOTING = true` (teraz głosowanie jest ukryte) i wypchnij zmianę.
+4. Upewnij się, że wdrożenie po podpięciu bazy przeszło (np. *Deployments → Retry deployment*).
 
 Lokalnie z głosowaniem: `npx wrangler pages dev . --d1 DB=loslownik-local`.
 

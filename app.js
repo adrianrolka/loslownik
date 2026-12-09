@@ -5,6 +5,8 @@
   var START = '2026-12-09'; // dzień #1
   // Udostępniony wynik zawsze prowadzi do głównej strony, także gdy gra działa gdzie indziej (np. na itch.io).
   var GAME_URL = 'https://loslownik.pages.dev/';
+  // Głosowanie i ranking: włącz (true), gdy na Cloudflare jest podpięta baza D1 jako DB (zob. README).
+  var VOTING = false;
   var B = window.Badges, FX = window.FX;
   var BY_ID = {}; B.BADGES.forEach(function (b) { BY_ID[b.id] = b; });
   var TIER_HEX = { t0: '#8a7a6a', t1: '#b9b4c7', t2: '#4fd18b', t3: '#4ea8ff', t4: '#b76bff', t5: '#ff9b3d', t6: '#ff4d6d' };
@@ -328,6 +330,7 @@
   /* ---------- Głosowanie i ranking (wymaga serwera: Cloudflare Pages Functions + D1) ---------- */
   var tally = {};
   function voteHTML(w) {
+    if (!VOTING) return '';
     var my = S.votes[w] || 0, t = tally[w];
     return '<div class="vote" id="vote"><span>Podoba ci się to słowo?</span>' +
       '<button class="vb' + (my === 1 ? ' on' : '') + '" data-a="up" aria-label="Podoba mi się">👍 <b>' + (t ? t.up : '·') + '</b></button>' +
@@ -335,6 +338,7 @@
   }
   function refreshVote(w) { var el = document.getElementById('vote'); if (el) el.outerHTML = voteHTML(w); }
   function loadTally(w) {
+    if (!VOTING) return;
     fetch('api/word?w=' + encodeURIComponent(w)).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (t) { tally[w] = t; refreshVote(w); }).catch(function () {});
   }
@@ -480,7 +484,7 @@
     h += '</div><h2>Punkty za litery</h2><div class="card legend">';
     var byVal = {}; Object.keys(B.VAL).forEach(function (c) { (byVal[B.VAL[c]] = byVal[B.VAL[c]] || []).push(c.toUpperCase()); });
     h += Object.keys(byVal).map(Number).sort(function (a, b) { return a - b; }).map(function (v) { return '<div><b>' + v + ' pkt</b><span class="mute">' + byVal[v].join(' ') + '</span></div>'; }).join('');
-    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Wulgaryzmy są w grze, ale obelgi wobec narodowości, ras, religii czy orientacji nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu. Gdy zagłosujesz na słowo, serwer gry zapisuje tylko słowo, głos i losowy identyfikator tego urządzenia, żeby każdy mógł zagłosować raz.</p>';
+    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Wulgaryzmy są w grze, ale obelgi wobec narodowości, ras, religii czy orientacji nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu.' + (VOTING ? ' Gdy zagłosujesz na słowo, serwer gry zapisuje tylko słowo, głos i losowy identyfikator tego urządzenia, żeby każdy mógł zagłosować raz.' : '') + '</p>';
     return h;
   }
 
@@ -530,7 +534,7 @@
     setTimeout(function () { d.remove(); }, 2200);
   }
 
-  var TABS = [['today', '🎲', 'Dziś'], ['rank', '🏆', 'Ranking'], ['col', '🏅', 'Kolekcja'], ['hist', '📜', 'Historia'], ['rules', '❔', 'Jak grać']];
+  var TABS = [['today', '🎲', 'Dziś']].concat(VOTING ? [['rank', '🏆', 'Ranking']] : [], [['col', '🏅', 'Kolekcja'], ['hist', '📜', 'Historia'], ['rules', '❔', 'Jak grać']]);
   function render() {
     if (!stats) return;
     app.innerHTML = V.tab === 'today' ? todayView() : V.tab === 'rank' ? rankView() : V.tab === 'col' ? collectionView() : V.tab === 'hist' ? historyView() : rulesView();
