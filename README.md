@@ -6,6 +6,10 @@ i rejestr (potoczne, dawne, zoologia…), frazeologię i przysłowia, homofony, 
 sylaby i więcej. Rzadsze odznaki są warte więcej punktów, do tego dochodzą punkty za litery jak w grach słownych
 z płytkami. Suma wyznacza rangę słowa, od *Szaraczka* do *Mitycznego*.
 
+Popularne słowa losują się rzadziej. Miarą popularności jest liczba języków, na które Wikisłownik tłumaczy słowo
+(woda: 246, kot: 111, kukiriniarz: 0). Wagi poziomów są w `POP` w `badges.js`, a rzadkość odznak i rozkład wyników
+liczone są według szansy wylosowania, więc za popularne słowo dostaje się więcej punktów.
+
 ## Pliki
 - `index.html`: układ i style
 - `app.js`: logika gry (losowanie, kolekcja, historia, udostępnianie)

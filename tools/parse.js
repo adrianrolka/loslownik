@@ -6,6 +6,7 @@
 //   ety   source languages (normalized names, e.g. 'łac', 'niem'), nat: built from a Polish word
 //   fr    phrases from the phraseology section, prov: linked to an appendix of proverbs
 //   hom   homophones, ant: has antonyms, syn: number of synonyms, ndecl: indeclinable
+//   tr    number of languages it is translated into (how well known the word is)
 const fs = require('fs');
 const readline = require('readline');
 
@@ -125,6 +126,8 @@ function parse(t, s) {
   const syn = (S.synonimy || '').match(/\[\[[^\]]+\]\]/g);
   if (syn) e.syn = syn.length;
   if (/\{\{nieodm/.test(S.odmiana || '')) e.ndecl = 1;
+  const tr = (S['tłumaczenia'] || '').match(/^\* /gm);
+  if (tr) e.tr = tr.length;
   return e;
 }
 

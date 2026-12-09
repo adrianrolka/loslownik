@@ -81,13 +81,23 @@
     return Math.floor(Math.random() * n);
   }
   function byPtsDesc(a, b) { return pts(b) - pts(a); }
+  /* Popularne słowa losują się rzadziej: najpierw poziom popularności według jego łącznej wagi, potem dowolne słowo z niego */
+  function pickIndex() {
+    var L = stats.levels, total = 0, off = 0;
+    L.forEach(function (l) { total += l.n * l.w; });
+    var r = randInt(1e9) / 1e9 * total;
+    for (var k = 0; k < L.length; k++) {
+      if (r < L[k].n * L[k].w || k === L.length - 1) return off + randInt(L[k].n);
+      r -= L[k].n * L[k].w; off += L[k].n;
+    }
+  }
 
   /* ---------- Losowanie ---------- */
   function roll() {
     if (todayEntry() || V.anim || V.busy) return;
     FX.sound.unlock();
     V.busy = true;
-    var i = randInt(stats.words), file = Math.floor(i / stats.chunk);
+    var i = pickIndex(), file = Math.floor(i / stats.chunk);
     fetch('d/' + file + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (part) {
       V.busy = false;
       var x = part[i % stats.chunk];
@@ -98,7 +108,7 @@
       var score = ids.reduce(function (s, id) { return s + pts(id); }, 0) + lv;
       var had = {}; S.hist.forEach(function (h) { h.b.forEach(function (id) { had[id] = 1; }); });
       var info = { m: x.m };
-      if (x.fr) info.fr = x.fr; if (x.hom) info.hom = x.hom; if (x.ety) info.ety = x.ety;
+      if (x.fr) info.fr = x.fr; if (x.hom) info.hom = x.hom; if (x.ety) info.ety = x.ety; if (x.tr) info.tr = x.tr;
       var e = { d: today(), w: x.w, b: ids, s: score, lv: lv, p: beat(score), nw: ids.filter(function (id) { return !had[id]; }), x: info };
       S.hist.push(e); save();
       play(e);
@@ -253,7 +263,7 @@
     return d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
   }
   function plural(n, one, few, many) { return n + ' ' + pl(n, one, few, many); }
-  function oneIn(id) { var p = prob(id); return p > 0.25 ? Math.round(p * 100) + '% słów' : '1 na ' + num(Math.round(1 / p)) + ' słów'; }
+  function oneIn(id) { var p = prob(id); return p > 0.25 ? Math.round(p * 100) + '% losowań' : '1 na ' + num(Math.round(1 / p)) + ' losowań'; }
   function iconHTML(b) { return b.tile ? '<span class="mt">' + esc(b.tile) + '</span>' : b.icon; }
 
   /* Rzadkość odznaki w gwiazdkach: pospolita 1 … mityczna 6 */
@@ -291,7 +301,8 @@
       '<span><b>' + plural(syl, 'sylaba', 'sylaby', 'sylab') + '</b></span>' +
       '<span><b>' + vw + '</b> ' + pl(vw, 'samogłoska', 'samogłoski', 'samogłosek') + '</span>' +
       '<span><b>' + cons + '</b> ' + pl(cons, 'spółgłoska', 'spółgłoski', 'spółgłosek') + '</span>' +
-      '<span>🎯 <b>' + B.value(w) + '</b> pkt za litery</span></div>';
+      '<span>🎯 <b>' + B.value(w) + '</b> pkt za litery</span>' +
+      '<span>🌍 tłumaczenia na <b>' + (x.tr || 0) + '</b> ' + pl(x.tr || 0, 'język', 'języki', 'języków') + '</span></div>';
     x.m.forEach(function (g) {
       h += '<div class="pos">' + esc(g.p) + '</div><ol>';
       g.d.forEach(function (d) { h += '<li>' + (d[0].length ? '<i>' + esc(d[0].join(' ')) + '</i>' : '') + esc(d[1]) + '</li>'; });
@@ -355,7 +366,7 @@
     return '<h2>Twoje statystyki</h2><div class="stats"><div><b>' + streak() + '</b><span>dni z rzędu 🔥</span></div><div><b>' + S.hist.length + '</b><span>wylosowanych słów</span></div><div><b>' + Object.keys(got).length + '/' + earnable.length + '</b><span>odznak</span></div></div>';
   }
 
-  var BIG = { grammar: 1, origin: 1, phrase: 1, register: 1, spelling: 1, tiles: 1 };
+  var BIG = { grammar: 1, origin: 1, popularity: 1, phrase: 1, register: 1, spelling: 1, tiles: 1 };
   function collectionView() {
     var cnt = {}; S.hist.forEach(function (x) { x.b.forEach(function (id) { cnt[id] = (cnt[id] || 0) + 1; }); });
     var total = earnable.filter(function (b) { return cnt[b.id]; }).length;
@@ -392,16 +403,16 @@
 
   function rulesView() {
     var h = '<h1>Jak grać</h1><div class="card"><p style="margin-top:0">Masz <b>jedno losowanie dziennie</b>. Gra wybiera losowe słowo spośród ' + num(stats.words) + ' polskich słów z Wikisłownika i pokazuje, co znaczy, a potem sprawdza jego cechy: jaką jest częścią mowy, skąd pochodzi, ile ma sylab, czy kryje ortograficzne pułapki, czy występuje w przysłowiach i tak dalej.</p>';
-    h += '<p>Za każdą cechę dostajesz <b>odznakę</b>. Im rzadsza odznaka, tym więcej punktów: 10 punktów za każde dwukrotne zmniejszenie szans. Rzadkość liczona jest na całym słowniku. Do tego dochodzą <b>punkty za litery</b>, jak w grach słownych z płytkami: od 1 punktu za A czy O do 9 za Ź.</p>';
-    h += '<p style="margin-bottom:0">Suma punktów wyznacza <b>rangę</b> słowa: ile słów ze słownika ma niższy wynik. Losuj dzień po dniu, żeby budować serię, i zbieraj całą kolekcję.</p></div>';
+    h += '<p>Za każdą cechę dostajesz <b>odznakę</b>. Im rzadsza odznaka, tym więcej punktów: 10 punktów za każde dwukrotne zmniejszenie szans. Rzadkość to szansa, że odznaka wypadnie w losowaniu.</p><p><b>Popularne słowa losują się rzadziej.</b> Dziwne i zapomniane słowa (jak „kukiriniarz” czy „gżegżółka”) wypadają najczęściej, a słowa znane każdemu (jak „woda” czy „kot”) nawet kilka razy rzadziej. Dlatego za popularne słowo dostajesz odznakę popularności, a jego pozostałe odznaki są warte więcej. Do tego dochodzą <b>punkty za litery</b>, jak w grach słownych z płytkami: od 1 punktu za A czy O do 9 za Ź.</p>';
+    h += '<p style="margin-bottom:0">Suma punktów wyznacza <b>rangę</b> słowa: jaka część losowań daje niższy wynik. Losuj dzień po dniu, żeby budować serię, i zbieraj całą kolekcję.</p></div>';
     h += '<h2>Rangi słów</h2><div class="card legend">';
     var prev = 1;
     h += B.WORD_TIERS.map(function (t) {
-      var lo = Math.max(0, t.min), txt = t.min < 0 ? 'najsłabsze ' + pct(prev) + '%' : 'lepsze niż ' + pct(lo) + '% słów';
+      var lo = Math.max(0, t.min), txt = t.min < 0 ? 'najsłabsze ' + pct(prev) + '%' : 'lepsze niż ' + pct(lo) + '% losowań';
       prev = lo; return '<div><b><span class="gmini gr' + t.g + '">' + t.grade + '</span> ' + t.name + ' <span class="mute sm">' + new Array(t.g + 2).join('★') + '</span></b><span class="mute">' + txt + '</span></div>';
     }).join('');
     h += '</div><h2>Rzadkość odznak</h2><div class="card legend">';
-    var lab = ['rzadziej niż 1 na 6600 słów', '1 na 1700 do 6600', '1 na 500 do 1700', '1 na 100 do 500', '1 na 10 do 100', 'częściej niż 1 na 10'];
+    var lab = ['rzadziej niż 1 na 6600 losowań', '1 na 1700 do 6600', '1 na 500 do 1700', '1 na 100 do 500', '1 na 10 do 100', 'częściej niż 1 na 10'];
     h += B.BADGE_TIERS.map(function (t, i) { return '<div><b class="' + t.cls + '">' + t.name + '</b><span class="mute">' + lab[i] + '</span></div>'; }).join('');
     h += '</div><h2>Punkty za litery</h2><div class="card legend">';
     var byVal = {}; Object.keys(B.VAL).forEach(function (c) { (byVal[B.VAL[c]] = byVal[B.VAL[c]] || []).push(c.toUpperCase()); });

@@ -28,24 +28,33 @@ for (const e of all) {
   e.m = e.m.map((g) => ({ p: g.p, d: g.d.filter((d) => !d[0].some((q) => OFFENSIVE.indexOf(q) >= 0)) })).filter((g) => g.d.length);
   if (e.m.length) words.push(e);
 }
-words.sort((a, b) => a.w.localeCompare(b.w, 'pl'));
+/* Popular words are drawn less often. Words are grouped by popularity level (rarest draws last), so the game
+   can pick a level by its total weight and then any word inside it. */
+words.forEach((e) => { e.lvl = B.popLevel(e.tr); });
+words.sort((a, b) => a.lvl - b.lvl || a.w.localeCompare(b.w, 'pl'));
 const N = words.length;
+const levels = B.POP.map((p, i) => ({ n: words.filter((e) => e.lvl === i).length, w: p.w }));
+const W = levels.reduce((a, l) => a + l.n * l.w, 0);
+/* Each word's share of draws, scaled so that all words add up to N (an average word counts as 1) */
+const share = (e) => B.POP[e.lvl].w * N / W;
 
 const counts = {};
 for (const b of B.BADGES) counts[b.id] = 0;
 const found = words.map((e) => {
   const ids = B.analyze(e.w, e, ctx);
-  for (const id of ids) counts[id]++;
+  for (const id of ids) counts[id] += share(e);
   return ids;
 });
+for (const id in counts) counts[id] = Math.round(counts[id] * 100) / 100;
 const pts = (id) => B.points(Math.max(1, counts[id]) / N);
 
 /* Score = badge points + letter values */
 const hist = {};
 found.forEach((ids, i) => {
   const s = ids.reduce((a, id) => a + pts(id), 0) + B.value(words[i].w);
-  hist[s] = (hist[s] || 0) + 1;
+  hist[s] = (hist[s] || 0) + share(words[i]);
 });
+for (const k in hist) hist[k] = Math.round(hist[k] * 1000) / 1000;
 
 /* Data files */
 const dir = path.join(root, 'd');
@@ -65,6 +74,7 @@ function compact(e, ids) {
   if (e.fr) o.fr = e.fr.slice().sort((a, b) => a.length - b.length).slice(0, 3);
   if (e.hom) o.hom = e.hom.slice(0, 3);
   if (e.ety) o.ety = e.ety;
+  if (e.tr) o.tr = e.tr;
   return o;
 }
 let bytes = 0;
@@ -76,12 +86,13 @@ for (let c = 0; c * CHUNK < N; c++) {
   fs.writeFileSync(path.join(dir, c + '.json'), json);
 }
 
-fs.writeFileSync(path.join(root, 'stats.json'), JSON.stringify({ words: N, chunk: CHUNK, counts, hist }));
+fs.writeFileSync(path.join(root, 'stats.json'), JSON.stringify({ words: N, chunk: CHUNK, levels, counts, hist }));
 
 console.log(`Words: ${all.length}, rollable: ${N}, data files: ${Math.ceil(N / CHUNK)} (${(bytes / 1e6).toFixed(1)} MB)`);
+levels.forEach((l, i) => console.log(`Popularity ${i} (${B.POP[i].min}+ translations): ${l.n} words, weight ${l.w}, ${(l.n * l.w / W * 100).toFixed(2)}% of draws, one word 1 in ${Math.round(W / l.w)}`));
 for (const b of B.BADGES) {
   const p = counts[b.id] / N;
-  const ex = words.filter((e, i) => found[i].includes(b.id)).slice(0, 4).map((e) => e.w).join(', ');
+  const ex = words.filter((e, i) => found[i].includes(b.id)).slice(-4).map((e) => e.w).join(', ');
   console.log(`${b.id.padEnd(16)} ${String(counts[b.id]).padStart(6)} ${(p * 100).toFixed(3).padStart(7)}% ${String(counts[b.id] ? pts(b.id) : '-').padStart(4)} pts ${(counts[b.id] ? B.badgeTier(p).name : 'BRAK').padEnd(12)} | ${ex}`);
 }
 const zero = found.filter((f) => !f.length).length;

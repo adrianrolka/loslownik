@@ -188,6 +188,20 @@
     { id: 'v_50', name: 'Złoty strzał', desc: 'Litery warte 50 punktów lub więcej', icon: '👑', test: function (w) { return value(w) >= 50; } }
   ]);
 
+  /* ---------- Popularność ----------
+     Miarą jest liczba języków, na które Wikisłownik tłumaczy słowo (woda: 246, kot: 111, kukiriniarz: 0).
+     Im słowo popularniejsze, tym rzadziej się losuje (waga w), a odznaka za nie jest warta więcej punktów. */
+  var POP = [
+    { min: 0, w: 1 }, { min: 1, w: 0.8 }, { min: 5, w: 0.55 },
+    { min: 15, w: 0.35, id: 'pop_known' }, { min: 30, w: 0.2, id: 'pop_popular' }, { min: 60, w: 0.12, id: 'pop_core' }
+  ];
+  function popLevel(tr) { var l = 0; for (var i = 0; i < POP.length; i++) if ((tr || 0) >= POP[i].min) l = i; return l; }
+  add('popularity', [
+    { id: 'pop_known', name: 'Znane słowo', desc: 'Przetłumaczone na 15–29 języków, więc losuje się rzadziej', icon: '📣', test: function (w, e) { return popLevel(e.tr) === 3; } },
+    { id: 'pop_popular', name: 'Popularne', desc: 'Przetłumaczone na 30–59 języków: losuje się kilka razy rzadziej niż dziwolągi', icon: '🏆', test: function (w, e) { return popLevel(e.tr) === 4; } },
+    { id: 'pop_core', name: 'Podstawa języka', desc: 'Przetłumaczone na 60+ języków, jak „woda” czy „kot”: najrzadsze losowanie', icon: '🗝️', test: function (w, e) { return popLevel(e.tr) === 5; } }
+  ]);
+
   /* ---------- Rodziny: sylaby, przedrostki i przyrostki ---------- */
   var SYL = ['', 'Jedna sylaba', 'Dwie sylaby', 'Trzy sylaby', 'Cztery sylaby', 'Pięć sylab', 'Sześć sylab', 'Siedem sylab', 'Osiem sylab', 'Dziewięć+ sylab'];
   for (var s = 1; s <= 9; s++) (function (s) {
@@ -206,6 +220,7 @@
   var GROUPS = [
     { id: 'grammar', name: 'Gramatyka' },
     { id: 'origin', name: 'Pochodzenie' },
+    { id: 'popularity', name: 'Popularność' },
     { id: 'phrase', name: 'Frazeologia i znaczenia' },
     { id: 'register', name: 'Rejestr i dziedzina' },
     { id: 'spelling', name: 'Pisownia i brzmienie' },
@@ -243,7 +258,7 @@
     return BADGES.filter(function (b) { return b.test(w, e, ctx); }).map(function (b) { return b.id; });
   }
 
-  var api = { BLOCK: BLOCK, BADGES: BADGES, GROUPS: GROUPS, BADGE_TIERS: BADGE_TIERS, WORD_TIERS: WORD_TIERS, ALPHA: ALPHA, VAL: VAL,
+  var api = { POP: POP, popLevel: popLevel, BLOCK: BLOCK, BADGES: BADGES, GROUPS: GROUPS, BADGE_TIERS: BADGE_TIERS, WORD_TIERS: WORD_TIERS, ALPHA: ALPHA, VAL: VAL,
     analyze: analyze, sortKey: sortKey, badgeTier: badgeTier, wordTier: wordTier, points: points,
     value: value, syllables: syllables, consonants: consonants, vowels: function (w) { return count(w, VOW); } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Badges = api;
