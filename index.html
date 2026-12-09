@@ -65,6 +65,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 .def .ex div{margin:4px 0}
 .def .ex .k{color:var(--mute)}
 .def a{color:var(--acc)}
+.vote{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.vote span{flex:1}
+.vb{background:var(--card2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+.vb b{font-weight:700;margin-left:2px}
+.vb.on{border-color:var(--acc);background:#ffcf4a22;box-shadow:0 0 0 1px var(--acc) inset}
+.seg{display:flex;gap:8px;margin:0 0 12px}
+.seg button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--mute);font-weight:600}
+.seg button.on{color:var(--ink);border-color:var(--acc)}
+.rk{color:var(--mute);display:inline-block;min-width:26px}
 .tile.spin.in{animation:tin .3s cubic-bezier(.2,1.6,.4,1) both,jit .12s .3s infinite alternate}
 .tile.gone{background:#3a3354;color:var(--t6);box-shadow:none;animation:tout .38s ease-in forwards}
 @keyframes tin{from{transform:scale(0) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}

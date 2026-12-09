@@ -1,6 +1,6 @@
 // Service worker: lets the game work offline. Word data files (d/*.json) are cached as they are fetched.
 // Bump VERSION after every change so installed copies fetch the new files.
-const VERSION = 'loslownik-v4';
+const VERSION = 'loslownik-v5';
 const SHELL = [
   './',
   './index.html',
@@ -30,7 +30,8 @@ self.addEventListener('activate', (e) => {
 // Network first (fresh version); fall back to the cache when offline.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.indexOf('/api/') >= 0) return;
   e.respondWith(
     fetch(req)
       .then((res) => {

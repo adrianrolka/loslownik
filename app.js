@@ -11,7 +11,9 @@
 
   var stats = null, cdf = null, earnable = [];
   var S = load();
-  var V = { tab: 'today', anim: false, busy: false };
+  if (!S.id) { S.id = uuid(); save(); }
+  if (!S.votes) S.votes = {};
+  var V = { tab: 'today', anim: false, busy: false, rank: 'best', top: null };
   var run = 0; // numer trwającej animacji losowania (0 = brak)
   var app = document.getElementById('app');
   FX.sound.setMuted(!!S.mute);
@@ -29,6 +31,13 @@
     return { v: 1, hist: [] };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  /* Losowy identyfikator urządzenia: jeden głos na słowo z jednego urządzenia. Nic więcej o graczu nie wysyłamy. */
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var a = new Uint8Array(16); crypto.getRandomValues(a); a[6] = a[6] & 15 | 64; a[8] = a[8] & 63 | 128;
+    var h = [].map.call(a, function (x) { return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
 
   /* ---------- Daty (czas lokalny) ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -109,7 +118,7 @@
       var had = {}; S.hist.forEach(function (h) { h.b.forEach(function (id) { had[id] = 1; }); });
       var info = { m: x.m };
       if (x.fr) info.fr = x.fr; if (x.hom) info.hom = x.hom; if (x.ety) info.ety = x.ety; if (x.tr) info.tr = x.tr;
-      var e = { d: today(), w: x.w, b: ids, s: score, lv: lv, p: beat(score), nw: ids.filter(function (id) { return !had[id]; }), x: info };
+      var e = { d: today(), i: i, w: x.w, b: ids, s: score, lv: lv, p: beat(score), nw: ids.filter(function (id) { return !had[id]; }), x: info };
       S.hist.push(e); save();
       play(e);
     }).catch(function () {
@@ -313,7 +322,61 @@
     if (x.hom) ex += '<div><span class="k">👂 Brzmi jak:</span> ' + x.hom.map(esc).join(', ') + '</div>';
     if (x.ety) ex += '<div><span class="k">🌍 Pochodzenie:</span> ' + x.ety.map(function (l) { return esc(ETY_NAME[l] || l); }).join(', ') + '</div>';
     ex += '<div><a href="https://pl.wiktionary.org/wiki/' + encodeURIComponent(w) + '" target="_blank" rel="noopener">📖 Pełne hasło w Wikisłowniku</a></div>';
-    return h + '<div class="ex">' + ex + '</div></div>';
+    return h + '<div class="ex">' + ex + '</div>' + (e.i != null ? voteHTML(w) : '') + '</div>';
+  }
+
+  /* ---------- Głosowanie i ranking (wymaga serwera: Cloudflare Pages Functions + D1) ---------- */
+  var tally = {};
+  function voteHTML(w) {
+    var my = S.votes[w] || 0, t = tally[w];
+    return '<div class="vote" id="vote"><span>Podoba ci się to słowo?</span>' +
+      '<button class="vb' + (my === 1 ? ' on' : '') + '" data-a="up" aria-label="Podoba mi się">👍 <b>' + (t ? t.up : '·') + '</b></button>' +
+      '<button class="vb' + (my === -1 ? ' on' : '') + '" data-a="down" aria-label="Nie podoba mi się">👎 <b>' + (t ? t.down : '·') + '</b></button></div>';
+  }
+  function refreshVote(w) { var el = document.getElementById('vote'); if (el) el.outerHTML = voteHTML(w); }
+  function loadTally(w) {
+    fetch('api/word?w=' + encodeURIComponent(w)).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (t) { tally[w] = t; refreshVote(w); }).catch(function () {});
+  }
+  function vote(dir) {
+    var e = todayEntry(); if (!e || e.i == null) return;
+    var w = e.w, prev = S.votes[w] || 0, v = prev === dir ? 0 : dir;
+    var t = tally[w] || { up: 0, down: 0 };
+    if (prev === 1) t.up--; if (prev === -1) t.down--; if (v === 1) t.up++; if (v === -1) t.down++;
+    tally[w] = { up: Math.max(0, t.up), down: Math.max(0, t.down) };
+    if (v) S.votes[w] = v; else delete S.votes[w];
+    save(); refreshVote(w);
+    fetch('api/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ w: w, i: e.i, v: v, id: S.id }) })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (t2) { tally[w] = t2; V.top = null; refreshVote(w); })
+      .catch(function () {
+        if (prev) S.votes[w] = prev; else delete S.votes[w];
+        save(); delete tally[w]; refreshVote(w); loadTally(w);
+        toast('Nie udało się zapisać głosu. Spróbuj za chwilę.');
+      });
+  }
+  function rankView() {
+    var h = '<h1>Ranking słów</h1><p class="sub">Słowa, które gracze lubią najbardziej i najmniej. Głosuj kciukiem pod swoim słowem dnia.</p>';
+    h += '<div class="seg"><button data-a="rank-best"' + (V.rank === 'best' ? ' class="on"' : '') + '>👍 Ulubione</button><button data-a="rank-worst"' + (V.rank === 'worst' ? ' class="on"' : '') + '>👎 Najmniej lubiane</button></div>';
+    var list = V.top && V.top[V.rank];
+    if (!list) { loadTop(); return h + '<div class="load">Wczytuję ranking…</div>'; }
+    if (list === 'err') return h + '<div class="card mute">Ranking jest dostępny tylko na stronie gry (potrzebuje połączenia z serwerem).</div>';
+    if (!list.length) return h + '<div class="card mute">Nikt jeszcze nie głosował. Bądź pierwszy!</div>';
+    h += '<div class="card">' + list.map(function (r, k) {
+      var mine = S.votes[r.w];
+      return '<div class="hist"><div><span class="rk">' + (k + 1) + '.</span> <b>' + esc(r.w) + '</b>' + (mine ? ' <span class="mute sm">(' + (mine > 0 ? 'twój 👍' : 'twój 👎') + ')</span>' : '') + '</div>' +
+        '<div class="r"><b>' + (r.up - r.down > 0 ? '+' : '') + (r.up - r.down) + '</b><div class="mute">👍 ' + r.up + ' · 👎 ' + r.down + '</div></div></div>';
+    }).join('') + '</div>';
+    return h;
+  }
+  function loadTop() {
+    var which = V.rank;
+    V.top = V.top || {};
+    if (V.top[which + '_loading']) return;
+    V.top[which + '_loading'] = 1;
+    fetch('api/top?o=' + which).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { V.top[which] = d.words; }).catch(function () { V.top[which] = 'err'; })
+      .then(function () { delete V.top[which + '_loading']; if (V.tab === 'rank') render(); });
   }
 
   var GRADE_HEX = ['#9aa0b5', '#4ea8ff', '#b76bff', '#ffcf4a', '#ff6bd5', '#ff7a3d', '#ffffff'];
@@ -417,7 +480,7 @@
     h += '</div><h2>Punkty za litery</h2><div class="card legend">';
     var byVal = {}; Object.keys(B.VAL).forEach(function (c) { (byVal[B.VAL[c]] = byVal[B.VAL[c]] || []).push(c.toUpperCase()); });
     h += Object.keys(byVal).map(Number).sort(function (a, b) { return a - b; }).map(function (v) { return '<div><b>' + v + ' pkt</b><span class="mute">' + byVal[v].join(' ') + '</span></div>'; }).join('');
-    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Słowa obraźliwe i wulgarne nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu.</p>';
+    h += '</div><p class="mute sm">Słowa i definicje pochodzą z <a href="https://pl.wiktionary.org/" target="_blank" rel="noopener">Wikisłownika</a> (licencja <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pl" target="_blank" rel="noopener">CC BY-SA 4.0</a>), skrócone i uproszczone na potrzeby gry. Słowa obraźliwe i wulgarne nie są losowane. Twój postęp zapisuje się tylko na tym urządzeniu. Gdy zagłosujesz na słowo, serwer gry zapisuje tylko słowo, głos i losowy identyfikator tego urządzenia, żeby każdy mógł zagłosować raz.</p>';
     return h;
   }
 
@@ -467,10 +530,11 @@
     setTimeout(function () { d.remove(); }, 2200);
   }
 
-  var TABS = [['today', '🎲', 'Dziś'], ['col', '🏅', 'Kolekcja'], ['hist', '📜', 'Historia'], ['rules', '❔', 'Jak grać']];
+  var TABS = [['today', '🎲', 'Dziś'], ['rank', '🏆', 'Ranking'], ['col', '🏅', 'Kolekcja'], ['hist', '📜', 'Historia'], ['rules', '❔', 'Jak grać']];
   function render() {
     if (!stats) return;
-    app.innerHTML = V.tab === 'today' ? todayView() : V.tab === 'col' ? collectionView() : V.tab === 'hist' ? historyView() : rulesView();
+    app.innerHTML = V.tab === 'today' ? todayView() : V.tab === 'rank' ? rankView() : V.tab === 'col' ? collectionView() : V.tab === 'hist' ? historyView() : rulesView();
+    var te = V.tab === 'today' && todayEntry(); if (te && te.i != null && !tally[te.w]) loadTally(te.w);
     document.getElementById('nav').innerHTML = TABS.map(function (t) {
       return '<button data-tab="' + t[0] + '"' + (V.tab === t[0] ? ' class="on"' : '') + '><i>' + t[1] + '</i>' + t[2] + '</button>';
     }).join('');
@@ -483,6 +547,9 @@
     var a = el.dataset.a;
     if (a === 'roll') roll();
     else if (a === 'share') share();
+    else if (a === 'up') vote(1);
+    else if (a === 'down') vote(-1);
+    else if (a === 'rank-best' || a === 'rank-worst') { V.rank = a.slice(5); if (V.top) { delete V.top[V.rank]; } render(); }
     else if (a === 'mute') { S.mute = !S.mute; save(); FX.sound.setMuted(S.mute); el.textContent = S.mute ? '🔇' : '🔊'; }
   });
 
