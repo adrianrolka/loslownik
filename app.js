@@ -539,9 +539,21 @@
   }
 
   var TABS = [['today', '🎲', 'Dziś']].concat(VOTING ? [['rank', '🏆', 'Ranking']] : [], [['col', '🏅', 'Kolekcja'], ['hist', '📜', 'Historia'], ['rules', '❔', 'Jak grać']]);
+  /* Stopka z profilami autora: mała i przygaszona, na dole każdej zakładki */
+  var ICO = {
+    ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>',
+    tt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.4 2.3 1.9 3.8 4.2 4v3.2c-1.6 0-3-.5-4.2-1.3v6.4a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.3a2.8 2.8 0 1 0 1.8 2.6V3h3.2z"/></svg>',
+    yt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2c-.2-1.6-1-2.6-2.6-2.8C17 5 12 5 12 5s-5 0-7.4.4C3 5.6 2.2 6.6 2 8.2 1.8 9.6 1.8 12 1.8 12s0 2.4.2 3.8c.2 1.6 1 2.6 2.6 2.8C7 19 12 19 12 19s5 0 7.4-.4c1.6-.2 2.4-1.2 2.6-2.8.2-1.4.2-3.8.2-3.8s0-2.4-.2-3.8zM10 15.2V8.8l5.2 3.2-5.2 3.2z"/></svg>'
+  };
+  var FOOT = '<footer class="foot"><span>zrobił xeros</span>' + [
+    ['ig', 'https://www.instagram.com/xeros.adrian', 'Instagram'],
+    ['tt', 'https://www.tiktok.com/@xeros_z_polski', 'TikTok'],
+    ['yt', 'https://www.youtube.com/@XerosPL', 'YouTube']
+  ].map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener" title="' + s[2] + '" aria-label="' + s[2] + '">' + ICO[s[0]] + '</a>'; }).join('') + '</footer>';
+
   function render() {
     if (!stats) return;
-    app.innerHTML = V.tab === 'today' ? todayView() : V.tab === 'rank' ? rankView() : V.tab === 'col' ? collectionView() : V.tab === 'hist' ? historyView() : rulesView();
+    app.innerHTML = (V.tab === 'today' ? todayView() : V.tab === 'rank' ? rankView() : V.tab === 'col' ? collectionView() : V.tab === 'hist' ? historyView() : rulesView()) + FOOT;
     var te = V.tab === 'today' && todayEntry(); if (te && te.i != null && !tally[te.w]) loadTally(te.w);
     document.getElementById('nav').innerHTML = TABS.map(function (t) {
       return '<button data-tab="' + t[0] + '"' + (V.tab === t[0] ? ' class="on"' : '') + '><i>' + t[1] + '</i>' + t[2] + '</button>';

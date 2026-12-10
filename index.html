@@ -36,6 +36,9 @@ h2{font-size:18px;margin:22px 0 10px}
 h2 small{color:var(--mute);font-weight:600;font-size:13px;margin-left:6px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
 .mute{color:var(--mute)}.sm{font-size:13px}
+.foot{display:flex;justify-content:center;align-items:center;gap:14px;margin:28px 0 6px;font-size:12px;color:var(--mute);opacity:.6}
+.foot a{color:inherit;display:flex;transition:opacity .2s,color .2s}.foot a:hover{color:var(--acc);opacity:1}
+.foot svg{width:16px;height:16px}.foot:hover{opacity:.9}
 button{font:inherit;color:inherit;cursor:pointer}
 .ib{background:var(--card2);border:1px solid var(--line);border-radius:12px;width:42px;height:42px;font-size:20px;flex:0 0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0}
@@ -251,8 +254,8 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#3a2470 0%,transparent 
 <nav id="nav"></nav>
 <canvas id="fx"></canvas>
 <!-- ?v= must change together with VERSION in sw.js, so browsers never mix a new page with old scripts -->
-<script src="badges.js?v=11"></script>
-<script src="fx.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="badges.js?v=12"></script>
+<script src="fx.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
