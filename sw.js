@@ -1,6 +1,6 @@
 // Service worker: lets the game work offline. Word data files (d/*.json) are cached as they are fetched.
 // Bump VERSION after every change so installed copies fetch the new files, and the ?v= on the scripts in index.html with it.
-const VERSION = 'loslownik-v12';
+const VERSION = 'loslownik-v13';
 const SHELL = [
   './',
   './index.html',
