@@ -497,6 +497,16 @@
     return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
   }
 
+  /* Pierwsza prawdziwa definicja do udostępnienia: pomija odsyłacze typu „od czasownika: …” i przycina długie */
+  function shareDef(e) {
+    var all = e.x && e.x.m ? [].concat.apply([], e.x.m.map(function (g) { return g.d; })) : [];
+    var ref = /^(od |zob\.|zdrobn\.|zgrub\.|aspekt |forma |rzeczownik od|przymiotnik od|przysłówek od|imiesłów)|\bos\.,|, od \S+$/i;
+    var d = all.find(function (d) { return d[1] && !ref.test(d[1]); });
+    if (!d) return '';
+    var s = d[1].trim().replace(/^ob\.\s*/, '');
+    if (s.length > 140) s = s.slice(0, 140).replace(/[\s,;:–-]+\S*$/, '') + '…';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
   function shareText(e) {
     var t = B.wordTier(e.p);
     var stars = new Array(t.g + 2).join('★') + new Array(7 - t.g).join('☆');
@@ -508,6 +518,8 @@
       stars + '  ' + t.grade + ' · ' + t.name,
       ''
     ];
+    var def = shareDef(e);
+    if (def) lines.push('📖 ' + def, '');
     e.b.slice(0, 3).forEach(function (id) { var b = BY_ID[id]; lines.push((b.tile ? '🏷️' : b.icon) + ' ' + b.name); });
     if (e.b.length > 3) lines.push('➕ jeszcze ' + (e.b.length - 3));
     if (e.b.length) lines.push('');
